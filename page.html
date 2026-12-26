@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>model-debugger</title>
+<style>
+:root{color-scheme:dark;--back:#0a0f1e;--box:#0d1730;--line:#1b2747;--field:#0b1224;--text:#dfe6f5;--dim:#8fa3cf;--blue:#4da3ff}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2a3b66 transparent}[hidden]{display:none!important}
+body{margin:14px;background:var(--back);color:var(--text)}
+body,input,select,button{font:13px/1.45 "Segoe UI",Inter,system-ui,sans-serif;color:var(--text)}
+input,select{background:var(--field);border:1px solid #24345c;border-radius:6px;padding:5px 8px;outline:none}input:focus,select:focus{border-color:var(--blue)}
+button{background:#1b2a50;border:1px solid #35508f;border-radius:6px;padding:5px 13px;cursor:pointer}button:hover{background:#27408a;border-color:var(--blue)}
+button:disabled{background:#151e38;border-color:var(--line);color:#5d6f99;cursor:default}button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}#q{flex:1;min-width:220px}
+#cols{display:grid;grid-template-columns:minmax(210px,280px) minmax(0,1fr) 310px;gap:14px;align-items:start}
+@media(max-width:1050px){#cols{grid-template-columns:minmax(210px,300px) minmax(0,1fr)}#side{grid-column:1/-1}}@media(max-width:760px){#cols{grid-template-columns:minmax(0,1fr)}}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--box)}.box+.box{margin-top:12px}h3{margin:0 0 8px;font-size:15px;color:#fff}
+#layers{max-height:66vh;overflow:auto;margin:0 -6px}
+.lay{display:flex;width:100%;gap:8px;align-items:center;padding:3px 6px;border:0;background:transparent;border-radius:5px;text-align:left;font-variant-numeric:tabular-nums}
+.lay:hover{background:#16234a}.lay i{width:11px;height:11px;border-radius:50%;flex:none;border:1px solid #35508f}.lay.p i{background:#ff5a5a;border-color:#ff5a5a}
+.lay b{width:24px;font-weight:500}.lay u{flex:1;height:7px;border-radius:4px;background:#101b38;overflow:hidden;text-decoration:none}.lay u span{display:block;height:100%;background:#3a7bd5}
+.lay em{width:48px;text-align:right;font-style:normal;color:var(--dim);font-size:12px}
+.lay.at{background:#4a3410;outline:1px solid #ffa64d;outline-offset:-1px}.lay.at u span{background:#ffa64d}
+#where{font-size:16px;color:#fff;min-height:24px;margin-bottom:8px}#where.held{color:#ffd166}#err{color:#ff7a7a;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 10px}#txt,#bas{white-space:pre-wrap;overflow-wrap:anywhere;min-height:26px;max-height:150px;overflow:auto;line-height:1.6;color:#e6ecff}
+#txt mark{background:#a33a3a;color:#fff}#bas mark{background:#5b3a16;color:#ffd2a6}#cmp{margin-top:6px;color:#fff}
+#pv div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);color:var(--dim)}#pv .ok{color:#fff}#pv b{font-weight:400;font-variant-numeric:tabular-nums}#pv .ok b{color:#6fdc8c}
+#log{max-height:44vh;overflow:auto}#log div{padding:4px 0;border-bottom:1px solid var(--line);color:#fff;overflow-wrap:anywhere}#log .d{color:#8ec5ff}#log small{display:block;color:var(--dim);font-variant-numeric:tabular-nums}
+#state{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--dim);font-size:12px;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:4px 8px;border-bottom:1px solid var(--line)}#vals input{width:110px}.dim{color:var(--dim)}
+</style></head><body>
+<div class="row"><input id="q" maxlength="1500" placeholder="Question" aria-label="Question"><button id="run">Run</button><button id="pause">Pause</button><button id="resume">Continue</button><button id="step">Next layer</button><button id="end">Stop</button></div>
+<div id="where" role="status"></div><div id="err" role="alert"></div>
+<div id="cols">
+<div class="box"><h3>Layers</h3><div class="dim">Click a layer to make the model stop there.</div><div id="layers"></div></div>
+<div><div class="box"><h3>Answer</h3><div class="two"><span class="dim">Without stopping</span><div id="bas"></div><span class="dim">With the stop</span><div id="txt"></div></div><div id="cmp"></div></div>
+<div class="box" id="state" hidden><h3>State at this layer</h3>
+<div class="row"><label>Multiply <select id="stream" aria-label="Stream"></select></label><label>by <input id="factor" value="0.5" size="6" aria-label="Factor"></label><button id="scale">Apply</button><button id="zero">Zero</button><button id="undo">Undo</button><button id="copy">Copy state</button><button id="paste">Paste state</button></div>
+<div class="dim" id="sizes"></div>
+<h3 style="margin-top:12px">Largest values</h3><table id="vals"><thead><tr><th>Stream</th><th>Position</th><th>Value</th></tr></thead><tbody></tbody></table></div>
+<div class="box" id="changes" hidden><h3>Changes in this answer</h3><div id="changeList"></div></div></div>
+<div id="side"><div class="box"><h3>Proven in this session</h3><div id="pv"></div></div><div class="box"><div class="row" style="justify-content:space-between;margin:0 0 6px"><h3 style="margin:0">Log</h3><button id="save">Download</button></div><div id="log"></div></div></div></div>
+<script>
+const $=i=>document.getElementById(i);
+async function api(r,q){const x=await fetch('/api/'+r,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q||{})}),j=await x.json();if(!x.ok)throw new Error(j.error||'error');return j}
+let S={},P=[],L=[],logN=-1,drawnN='',count=0,mark='',shown=0,first=null;try{P=JSON.parse(localStorage.getItem('md_breakpoints'))||[]}catch(e){}
+const num=v=>v.toLocaleString('en-US',{maximumFractionDigits:4});
+const act=fn=>async()=>{$('err').textContent='';try{await fn()}catch(e){$('err').textContent=e.message}};
+const cmd=(d,more)=>act(()=>api('command',{do:d,stop:S.event&&S.event.id,...(more?more():{})}));
+const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x};
+function layers(){const n=S.engine?S.engine.layers:0,m=S.view?S.view.moved:[],at=S.stopped?S.event.layer:-1,mx=Math.max(.0001,...m.filter(x=>x!=null));
+ if(n!=count){count=n;P=P.filter(x=>x<n);$('layers').replaceChildren(...Array.from({length:n},(_,i)=>{const b=el('button',null,'lay');b.setAttribute('aria-label','Stop at layer '+i);b.innerHTML='<i></i><b>'+i+'</b><u><span></span></u><em></em>';
+  b.onclick=act(async()=>{P=P.includes(i)?P.filter(x=>x!=i):[...P,i].sort((a,b)=>a-b);localStorage.setItem('md_breakpoints',JSON.stringify(P));layers();if(S.running)await api('breakpoints',{breakpoints:P})});return b}))}
+ [...$('layers').children].forEach((b,i)=>{b.className='lay'+(P.includes(i)?' p':'')+(i==at?' at':'');b.setAttribute('aria-pressed',P.includes(i));b.querySelector('u span').style.width=m[i]!=null?100*m[i]/mx+'%':'0';b.querySelector('em').textContent=m[i]!=null?(100*m[i]).toFixed(1)+'%':'';
+  if(i==at&&shown!=S.event.id)b.scrollIntoView({block:'nearest'})})}
+const PROOF=[['attached','Attached from outside, engine already running'],['stopped','Stopped at a layer, mid-computation'],['same','Stopping without changes gave the same answer'],['changed','Changed the stopped state'],['stepped','Stepped one layer'],['resumed','Resumed from the same point'],['released','The engine released itself']];
+const clock=t=>{const d=new Date(t*1000);return d.toLocaleTimeString('en-GB')+'.'+String(d.getMilliseconds()).padStart(3,'0')};
+function phrase(e){const n=e.layer!=null?': layer '+e.layer+', position '+e.position:'';
+ if(e.who=='engine')return (e.kind=='timeout'?'Released itself, time ran out':e.kind=='run'?({step:'Moved one layer',detach:'Resumed with no more stops'}[e.reason]||'Resumed'):({step:'Stopped after a step',edited:'State changed',refused:'Refused the change'}[e.reason]||'Stopped'))+n;
+ if(e.kind=='attached')return e.pid?'Attached to process '+e.pid+', running since '+clock(e.since).split('.')[0]:'Attached to the engine at '+e.url;
+ if(e.kind=='question')return 'Sent the question'+((e.breakpoints||[]).length?', stop at '+e.breakpoints.join(', '):'');
+ if(e.kind=='command')return (e.op=='scale'?'Asked to multiply by '+num(+e.alpha):e.op?'Asked to replace the state':{continue:'Asked to continue',step:'Asked for one more layer',detach:'Asked to end'}[e.do]);
+ return ({'without stopping':'Sent the question with no stop',pause:'Asked to pause',back:'model-debugger came back'}[e.kind]||e.kind)}
+function compare(){const over=!S.running&&S.finished,stopped=L.length&&S.event,A=[...(S.base||'')],B=[...(S.text||'')];let k=0;while(k<A.length&&k<B.length&&A[k]==B[k])k++;
+ const diff=A.length&&B.length&&(k<B.length||over&&!S.closing&&S.base_ready&&k<A.length)&&stopped;for(const[id,x]of[['bas',A],['txt',B]]){const f=[x.slice(0,diff?k:x.length).join('')];if(diff&&k<x.length)f.push(el('mark',x.slice(k).join('')));$(id).replaceChildren(...f)}
+ $('cmp').textContent=S.recovered?'model-debugger went down midway: the text of this answer was lost.':over&&S.closing?'You stopped this answer before its end.':!over||S.error||!S.base_ready||!stopped?'':!diff?'Both answers are the same.':S.changes.length?'Changed from the marked part on.':'Changed with no edit at all: this comparison is not valid.'}
+function side(){if(logN===drawnN)return;drawnN=logN;$('pv').replaceChildren(...PROOF.map(([k,x])=>{const v=S.proven[k],d=el('div',null,v?'ok':'');d.append(x,el('b',v?clock(v):'pending'));return d}));
+ const g=$('log'),low=g.scrollTop+g.clientHeight>g.scrollHeight-30;g.replaceChildren(...L.map(e=>{const d=el('div',null,e.who=='engine'?'':'d');d.append(el('small',(e.who=='engine'?'Engine':'Debugger')+' '+clock(e.t)+(e.id?' no. '+e.id:'')),phrase(e)+(e.error?' ('+e.error+')':''));return d}));if(low)g.scrollTop=g.scrollHeight}
+const DID={scale:'multiplied',value:'changed a value',paste:'pasted the state',undo:'undid',state:'replaced the state'};
+function draw(){const m=S.engine,e=S.event,r=S.running,p=S.stopped;layers();
+ $('run').disabled=r||!m||m.mtp;$('pause').disabled=!r||p||S.pausing||S.alone||S.recovered;for(const b of['resume','step'])$(b).disabled=!p;$('end').disabled=!r;
+ $('where').className=p?'held':'';
+ $('where').textContent=!m?'No running engine that can stop was found. It needs the patch in engine/ and GUFO_TAP_DIR.':m.mtp?'Stopping does not work with MTP drafting on.':p?'Stopped at layer '+e.layer+', '+(e.phase=='prompt'?'before the first word':'after word '+(e.position-(first??e.position)+1))+'. If this page closes, the engine releases itself within 90 s.':r?(S.pausing?'pausing':S.doing||'running')+'…':m.cut?'Cut-down test model: its text makes no sense.':S.finished?'Finished.':'Ready.';
+ compare();side();if(S.error)$('err').textContent=S.error;
+ $('state').hidden=!p;if(p&&S.view&&shown!=e.id){shown=e.id;const v=$('stream').value,E=S.view;
+  $('stream').replaceChildren(...[['','the whole state'],...E.streams.map((x,i)=>[i,'only stream '+i])].map(([a,b])=>{const o=el('option',b);o.value=a;return o}));$('stream').value=v;
+  $('sizes').textContent=(E.altered?'Changed.':'Unchanged.')+' Size of each stream: '+E.streams.map(num).join(' · ');
+  $('vals').tBodies[0].replaceChildren(...E.largest.map(([i,s,k,x])=>{const l=el('tr'),n=el('input'),c=el('td');n.value=num(x);n.setAttribute('aria-label','Value '+k);
+   n.onkeydown=ev=>{if(ev.key=='Enter')cmd('value',()=>({index:i,value:n.value.replace(/,/g,'')}))()};c.append(n);l.append(el('td',s),el('td',k),c);return l}))}
+ $('undo').disabled=!(S.view&&S.view.altered);$('paste').disabled=!S.copied;
+ $('changes').hidden=!S.changes.length;$('changeList').replaceChildren(...S.changes.map(a=>el('div','Layer '+a.layer+': '+DID[a.what]+(a.factor!=null?' by '+num(a.factor)+(a.stream!=null?' (stream '+a.stream+')':''):'')+(a.value!=null?': '+num(a.value):''))))}
+$('run').onclick=act(async()=>{shown=0;await api('run',{question:$('q').value.trim(),breakpoints:P})});
+$('q').onkeydown=e=>{if(e.key=='Enter'&&!$('run').disabled)$('run').click()};
+$('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({engine:S.engine,question:S.question,breakpoints:S.breakpoints,without_stopping:S.base,with_stops:S.text,changes:S.changes,proven:S.proven,log:L},null,1)],{type:'application/json'}));a.download='model-debugger.json';a.click()};
+$('pause').onclick=act(()=>api('pause'));$('end').onclick=act(()=>api('end'));for(const b of['resume','step','undo','copy','paste'])$(b).onclick=cmd(b);
+$('scale').onclick=cmd('scale',()=>({factor:$('factor').value.replace(',','.'),stream:$('stream').value}));$('zero').onclick=cmd('scale',()=>({factor:0,stream:$('stream').value}));
+(async()=>{for(;;){try{const j=await api('news',{log_n:logN,mark});mark=j.mark;if(j.log)L=j.log;logN=j.log_n;if(!j.running)first=null;else if(first==null&&j.event&&j.event.phase=='generation')first=j.event.position;S=j;draw()}
+ catch(e){$('where').textContent='model-debugger is not answering.';await new Promise(r=>setTimeout(r,1500))}}})();
+</script></body></html>
