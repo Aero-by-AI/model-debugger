@@ -26,7 +26,7 @@ button:disabled{background:#151e38;border-color:var(--line);color:#5d6f99;cursor
 #state{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--dim);font-size:12px;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
 td{padding:4px 8px;border-bottom:1px solid var(--line)}#vals input{width:110px}.dim{color:var(--dim)}
 </style></head><body>
-<div class="row"><input id="q" maxlength="1500" placeholder="Question" aria-label="Question"><button id="run">Run</button><button id="pause">Pause</button><button id="resume">Continue</button><button id="step">Next layer</button><button id="end">Stop</button></div>
+<div class="row"><input id="q" maxlength="1500" placeholder="Question" aria-label="Question"><button id="run">Run</button><button id="pause">Pause</button><button id="resume">Continue</button><button id="step">Next layer</button><button id="end">Stop</button><button type="button" id="aboutOpen">About</button></div>
 <div id="where" role="status"></div><div id="err" role="alert"></div>
 <div id="cols">
 <div class="box"><h3>Layers</h3><div class="dim">Click a layer to make the model stop there.</div><div id="layers"></div></div>
@@ -83,4 +83,18 @@ $('pause').onclick=act(()=>api('pause'));$('end').onclick=act(()=>api('end'));fo
 $('scale').onclick=cmd('scale',()=>({factor:$('factor').value.replace(',','.'),stream:$('stream').value}));$('zero').onclick=cmd('scale',()=>({factor:0,stream:$('stream').value}));
 (async()=>{for(;;){try{const j=await api('news',{log_n:logN,mark});mark=j.mark;if(j.log)L=j.log;logN=j.log_n;if(!j.running)first=null;else if(first==null&&j.event&&j.event.phase=='generation')first=j.event.position;S=j;draw()}
  catch(e){$('where').textContent='model-debugger is not answering.';await new Promise(r=>setTimeout(r,1500))}}})();
-</script></body></html>
+</script><!-- ABOUT --><style>
+a{color:var(--blue)}#aboutOpen{margin-left:auto}
+#about{width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:0;background:var(--box);color:var(--text);border:1px solid var(--line);border-radius:10px;overflow:auto;white-space:normal}#about::backdrop{background:#000a}
+#about h2,#about h3{margin:0;padding:14px;font-size:13px;font-weight:600;color:#fff}#about h2{border-bottom:1px solid var(--line)}#about h3{border-top:1px solid var(--line);padding-bottom:0}#about p{margin:0;padding:12px 14px 0}
+#about dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0;padding:12px 14px 14px}#about dt{color:var(--dim);white-space:nowrap}#about dd{margin:0;overflow-wrap:anywhere}
+#about form{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:9px 14px;border-top:1px solid var(--line)}
+</style>
+<dialog id="about" aria-labelledby="aboutName"><h2 id="aboutName">model-debugger</h2>
+<p>Breakpoints for a language model that is already running.</p>
+<dl><dt>Made by</dt><dd><a href="https://github.com/Aero-by-AI" target="_blank" rel="noopener">Aero-by-AI</a></dd><dt>GitHub</dt><dd><a href="https://github.com/Aero-by-AI/model-debugger" target="_blank" rel="noopener">Aero-by-AI/model-debugger</a></dd><dt>License</dt><dd>MIT</dd></dl>
+<h3>Updates</h3>
+<dl><dt>27 Dec 2026</dt><dd>License changed to MIT.</dd><dt>26 Dec 2026</dt><dd>First public version.</dd></dl>
+<form method="dialog"><a href="https://github.com/Aero-by-AI/model-debugger/commits/main" target="_blank" rel="noopener">All updates</a><button>Close</button></form></dialog>
+<script>document.getElementById('aboutOpen').onclick=()=>document.getElementById('about').showModal()</script><!-- /ABOUT -->
+</body></html>
