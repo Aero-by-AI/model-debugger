@@ -19,6 +19,14 @@ As far as we know, this is the first debugger for language models that works fro
 
 [What you can do](#what-you-can-do) · [Try it without a GPU](#try-it-without-a-gpu) · [Use it on a model](#use-it-on-a-model) · [From Python](#from-python) · [How it works](#how-it-works) · [What was tested](#what-was-tested) · [Limits](#limits) · [Credits](#credits)
 
+<a id="about-the-method"></a>
+
+## About the method: exploratory experimentation
+
+The studies and tests in this repository are done by *exploratory experimentation*: they start from an initial concept, not from ready-made theory, and follow what the experiments show. You cannot reach a completely new place with a manual that already tells you what the road is like and how it works.
+
+So you will find fanciful names and analogies inside scientific parts, sometimes for things that already have a technical name. The name shows how the idea was explored. What supports each result is the measurements, controls and limits written next to it.
+
 ## What you can do
 
 - **Stop** after any layer. The later layers have not run yet.
